@@ -166,6 +166,15 @@ export const api = {
 
   me: () => request<Viewer>("/api/me"),
 
+  assistantStatus: () =>
+    request<{ configured: boolean; via: string; model: string }>("/api/assistant/status"),
+
+  assistantChat: (messages: { role: "user" | "assistant"; content: string }[]) =>
+    request<{ reply: string; via: string; model: string }>("/api/assistant/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages }),
+    }),
+
   core: () => request<CoreTelemetry>("/api/core"),
 
   overview: () => request<Overview>("/api/overview"),

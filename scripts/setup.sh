@@ -12,7 +12,8 @@
 # --rotate-session-secret (rotating forces a re-login).
 #
 # Values may be supplied as environment variables to run without prompts:
-#   OWNER_EMAILS, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET
+#   OWNER_EMAILS, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET,
+#   SECONDRAIL_API_KEY (optional — Phase 5 assistant; blank skips it)
 
 set -euo pipefail
 
@@ -188,6 +189,25 @@ fi
 prompt_secret OWNER_EMAILS         "Owner email(s), comma-separated" 0
 prompt_secret GITHUB_CLIENT_ID     "GitHub OAuth client id"          0
 prompt_secret GITHUB_CLIENT_SECRET "GitHub OAuth client secret"      1
+
+# Phase 5 assistant via SecondRail — optional. An existing secret is left
+# alone, an exported value is set, and a blank prompt skips it (the dock
+# then honestly reports "Not connected" until the secret is set).
+if has_secret SECONDRAIL_API_KEY && [ -z "${SECONDRAIL_API_KEY:-}" ]; then
+  ok "SECONDRAIL_API_KEY already set"
+elif [ -n "${SECONDRAIL_API_KEY:-}" ]; then
+  put_secret SECONDRAIL_API_KEY "$SECONDRAIL_API_KEY"
+elif [ -t 0 ]; then
+  read -rsp "  SecondRail API key for the assistant (blank to skip): " SECONDRAIL_VALUE; echo
+  if [ -n "$SECONDRAIL_VALUE" ]; then
+    put_secret SECONDRAIL_API_KEY "$SECONDRAIL_VALUE"
+  else
+    warn "SECONDRAIL_API_KEY skipped — assistant stays not connected."
+  fi
+  unset SECONDRAIL_VALUE
+else
+  warn "SECONDRAIL_API_KEY not set — assistant stays not connected."
+fi
 
 # ── 5. build & deploy ───────────────────────────────────────────────────────
 step "Build"

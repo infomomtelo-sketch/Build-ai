@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 import { fail, json } from "./http";
 import type { Env } from "./env";
+import { SECONDRAIL_MODEL, SECONDRAIL_NOT_CONFIGURED, secondRailClient } from "./secondrail";
 import type { Viewer } from "./session";
 import {
   queryMetrics,
@@ -20,7 +21,7 @@ import {
  * just re-runs the model against the current data.
  */
 
-const MODEL = "claude-opus-5";
+const MODEL = SECONDRAIL_MODEL; // mapped by SecondRail; opus-5 is not
 const EFFORT = "medium" as const;
 const MAX_ITERATIONS = 10;
 
@@ -55,15 +56,10 @@ export interface BriefingData {
 }
 
 export async function handleBriefing(env: Env, viewer: Viewer): Promise<Response> {
-  if (!env.ANTHROPIC_API_KEY) {
-    return fail(
-      503,
-      "not_configured",
-      "The briefing needs ANTHROPIC_API_KEY set as a Worker secret.",
-    );
+  const client = secondRailClient(env);
+  if (!client) {
+    return fail(503, "not_configured", "The briefing " + SECONDRAIL_NOT_CONFIGURED);
   }
-
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 
   const tools = [
     betaTool({
@@ -188,7 +184,7 @@ export async function handleBriefing(env: Env, viewer: Viewer): Promise<Response
       return fail(429, "rate_limited", "The model is rate limited. Try again shortly.");
     }
     if (err instanceof Anthropic.AuthenticationError) {
-      return fail(503, "not_configured", "ANTHROPIC_API_KEY was rejected.");
+      return fail(503, "not_configured", "SecondRail rejected the configured key. Check SECONDRAIL_API_KEY.");
     }
     return fail(502, "briefing_failed", "Could not generate the daily briefing.");
   }

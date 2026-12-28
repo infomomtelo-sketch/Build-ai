@@ -13,9 +13,14 @@ export interface Env {
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
 
-  // Phase 5. The assistant is offline until this is set; it is never returned
-  // to the browser — the Worker is the only thing that calls the model.
+  // Phase 5/7 model access goes through SecondRail (worker/secondrail.ts).
+  // The value is the SecondRail customer ID, never a provider key, and it is
+  // never returned to the browser. ANTHROPIC_API_KEY is a legacy alias for
+  // the same value.
+  SECONDRAIL_API_KEY?: string;
   ANTHROPIC_API_KEY?: string;
+  // Optional override; defaults to https://secondrail.tello.live.
+  SECONDRAIL_BASE_URL?: string;
 
   // Local development escape hatch. Off unless explicitly "true", and refused
   // outright when ENVIRONMENT is "production" (see worker/auth.ts).

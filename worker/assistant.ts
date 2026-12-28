@@ -10,6 +10,7 @@ import {
   recentEvents,
 } from "./projects";
 import type { Env } from "./env";
+import { SECONDRAIL_MODEL, SECONDRAIL_NOT_CONFIGURED, secondRailClient } from "./secondrail";
 import type { Viewer } from "./session";
 
 /**
@@ -22,10 +23,10 @@ import type { Viewer } from "./session";
  * phase 6 and will be gated behind explicit confirmation.
  */
 
-const MODEL = "claude-opus-5";
+const MODEL = SECONDRAIL_MODEL; // mapped by SecondRail; opus-5 is not
 
 /**
- * Opus 5 answers registry lookups well below its default effort, and this
+ * The model answers registry lookups well below its default effort, and this
  * console is single-operator — medium keeps latency and spend down without
  * costing accuracy on questions this shaped. Raise it if answers get shallow.
  */
@@ -243,15 +244,10 @@ export async function handleAssistant(
 
   // Checked after validation so a malformed request reads as a client error
   // rather than being masked by server configuration.
-  if (!env.ANTHROPIC_API_KEY) {
-    return fail(
-      503,
-      "not_configured",
-      "The assistant needs ANTHROPIC_API_KEY set as a Worker secret.",
-    );
+  const client = secondRailClient(env);
+  if (!client) {
+    return fail(503, "not_configured", "The assistant " + SECONDRAIL_NOT_CONFIGURED);
   }
-
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 
   const tools = [
     betaTool({
@@ -334,7 +330,7 @@ export async function handleAssistant(
       max_iterations: MAX_ITERATIONS,
     });
 
-    // Opus 5 can decline via safety classifiers; that arrives as a 200 with an
+    // The model can decline via safety classifiers; that arrives as a 200 with an
     // empty content array, so check the stop reason before reading content.
     if (message.stop_reason === "refusal") {
       return json({
@@ -364,7 +360,7 @@ export async function handleAssistant(
       return fail(429, "rate_limited", "The model is rate limited. Try again shortly.");
     }
     if (err instanceof Anthropic.AuthenticationError) {
-      return fail(503, "not_configured", "ANTHROPIC_API_KEY was rejected.");
+      return fail(503, "not_configured", "SecondRail rejected the configured key. Check SECONDRAIL_API_KEY.");
     }
     return fail(502, "assistant_failed", "The assistant could not answer that.");
   }

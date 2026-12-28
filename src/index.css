@@ -1137,12 +1137,28 @@ a {
 @media (max-width: 1180px) {
   .shell {
     grid-template-columns: var(--rail-width) 1fr;
+    grid-template-rows: var(--topbar-height) 1fr auto;
     grid-template-areas:
       "rail topbar"
-      "rail main";
+      "rail main"
+      "rail dock";
   }
+  /* The assistant is the point of the console — never hide the chat box.
+     On narrow screens it becomes a bottom panel instead of a side dock. */
   .shell__dock {
-    display: none;
+    display: flex;
+    height: 38dvh;
+    border-left: none;
+    border-top: 1px solid var(--border-hairline);
+  }
+  .dock__head {
+    height: auto;
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  /* 16px stops iOS Safari zooming the page when the chat box is tapped. */
+  .dock__input {
+    font-size: 16px;
   }
 }
 

@@ -127,13 +127,18 @@ npx wrangler secret put OWNER_EMAILS         # "you@example.com,you@work.com"
 npx wrangler secret put SESSION_SECRET       # openssl rand -hex 32
 npx wrangler secret put GITHUB_CLIENT_ID
 npx wrangler secret put GITHUB_CLIENT_SECRET
-npx wrangler secret put ANTHROPIC_API_KEY    # phase 5 assistant; optional until then
+npx wrangler secret put SECONDRAIL_API_KEY   # phase 5 assistant + phase 7 briefing
 ```
 
-`ANTHROPIC_API_KEY` comes from **console.anthropic.com → Settings → API keys**.
-For local development put it in `.dev.vars` instead. Until it is set, the
-assistant answers every request with a 503 naming the missing secret — the rest
-of the console works normally without it.
+Model access goes through **SecondRail**, Eli's AI failover gateway — never
+directly to a provider. `SECONDRAIL_API_KEY` is the SecondRail customer ID
+(the same key Nosy uses); the Worker points the Anthropic SDK at
+`https://secondrail.tello.live` with model `claude-sonnet-4-6`, which
+SecondRail maps onto whichever provider rail is alive. `ANTHROPIC_API_KEY`
+is accepted as a legacy alias for the same value. For local development put
+it in `.dev.vars` instead. Until it is set, the assistant and briefing
+answer with a 503 naming the missing secret — the rest of the console works
+normally without it.
 
 ### 5. Deploy
 

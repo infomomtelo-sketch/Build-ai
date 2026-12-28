@@ -8,8 +8,10 @@ app you own. Dark, cinematic, HUD-style.
 **Phases 1–2 are shipped:** auth, owner allowlist, shell, animated core, project
 registry, and manual metrics entry. The wall displays per-project health, MRR
 trend, users, errors, and a rolling event log. **Phase 3 is scaffolded** with GitHub
-read (tree/file/commit browsing); it goes live once deployed. Phases 4–7 are
-scaffolded but empty — a screen goes live only once it reads real data.
+read (tree/file/commit browsing); it goes live once deployed. **Phase 5**
+connects the assistant dock to SecondRail (below) — it answers once deployed
+with the `SECONDRAIL_API_KEY` secret set. Phases 6–7 are scaffolded but
+empty — a screen goes live only once it reads real data.
 
 ---
 
@@ -32,7 +34,7 @@ scaffolded but empty — a screen goes live only once it reads real data.
 | 2 | Project registry + manual metrics entry + wall       | **Shipped** |
 | 3 | GitHub read (tree, file, commits) + repo console    | Scaffolded |
 | 4 | Metrics + error ingest + fix queue                  | Pending    |
-| 5 | AI assistant with read-only tools                   | Pending    |
+| 5 | AI assistant via SecondRail (read-only)             | Built — needs deploy + secret |
 | 6 | Write actions: PRs, deploys, rollback               | Pending    |
 | 7 | Daily briefing + voice mode                         | Pending    |
 
@@ -127,7 +129,25 @@ npx wrangler secret put OWNER_EMAILS         # "you@example.com,you@work.com"
 npx wrangler secret put SESSION_SECRET       # openssl rand -hex 32
 npx wrangler secret put GITHUB_CLIENT_ID
 npx wrangler secret put GITHUB_CLIENT_SECRET
+npx wrangler secret put SECONDRAIL_API_KEY   # Phase 5 assistant (below)
 ```
+
+### Phase 5: assistant via SecondRail
+
+The assistant dock talks to `POST /api/assistant/chat` (owner-only, rate
+limited). The Worker sends one Anthropic-format request to SecondRail —
+Eli's AI failover gateway — at `https://secondrail.tello.live/v1/messages`
+with `SECONDRAIL_API_KEY` (the SecondRail customer ID) as `x-api-key`, model
+`claude-sonnet-4-6`. SecondRail routes to whichever provider rail is alive,
+so JARVIS holds no provider key and never calls a provider directly. The
+custom domain matters: a Worker cannot fetch another Worker's
+`workers.dev` address. Override with the optional `SECONDRAIL_BASE_URL`
+secret/var if the gateway moves.
+
+Answers are grounded in the project registry, latest metrics, and recent
+events. The assistant is read-only — no PRs, deploys, or rollbacks until
+Phase 6. Without the secret, the dock chip reads "Not connected" and chat
+returns `assistant_not_configured` instead of a fake answer.
 
 ### 5. Deploy
 

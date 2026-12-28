@@ -36,6 +36,7 @@ import {
   handleGetErrorGroup,
   handleResolveError,
 } from "./errors";
+import { handleAssistantChat, handleAssistantStatus } from "./assistant";
 
 /**
  * Route table. Anything not listed as public requires an authenticated viewer
@@ -125,6 +126,18 @@ async function handleApi(
 
   if (route === "GET /api/core") return handleCore(env);
   if (route === "GET /api/overview") return handleOverview(env);
+
+  // ── assistant (phase 5, via SecondRail) ─────────────────────────────────
+  // Owner-only like everything below the gate; the chat route is rate
+  // limited because every message is a paid model call through SecondRail.
+
+  if (route === "GET /api/assistant/status") return handleAssistantStatus(env);
+
+  if (route === "POST /api/assistant/chat") {
+    const limit = await rateLimit(env, "assistant", viewer.id, 30, 300);
+    if (!limit.allowed) return fail(429, "rate_limited", "Slow down — assistant limit reached.");
+    return handleAssistantChat(env, request);
+  }
 
   // ── project registry ────────────────────────────────────────────────────
   if (route === "GET /api/projects") return handleListProjects(env);

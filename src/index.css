@@ -967,6 +967,38 @@ a {
   margin-bottom: var(--space-2);
 }
 
+/* phase 5 — live assistant chat through SecondRail */
+.dock-msg {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dock-msg--user {
+  background: var(--surface-inset);
+  color: var(--text-primary);
+}
+
+.dock__form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dock__form .dock__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dock__starters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dock__starters .btn {
+  justify-content: flex-start;
+  text-align: left;
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    login
    ══════════════════════════════════════════════════════════════════════════ */
